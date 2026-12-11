@@ -139,6 +139,9 @@ export class TunnelCluster extends EventEmitter {
 
       local.once('connect', () => {
         log('connected locally');
+        // The timeout guards the connect only; an established connection may
+        // stay quiet for as long as the tunnel or its response needs.
+        local.setTimeout(0);
         remote.resume();
 
         let stream: NodeJS.ReadableStream = remote;
@@ -174,6 +177,9 @@ export class TunnelCluster extends EventEmitter {
       }
       this.emit('open', remote);
       connLocal();
+      // The timeout guards the connect only; an idle tunnel connection waits
+      // for requests for as long as it is open.
+      remote.setTimeout(0);
     });
   }
 }
