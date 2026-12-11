@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { ClientManager } from './ClientManager.js';
 
+// The limit the client's TunnelAgent enforces; the agent is private to Client.
+function agentMaxTcpSockets(manager: ClientManager, id: string): number {
+  const client = manager.getClient(id) as unknown as { agent: { maxTcpSockets: number } };
+  return client.agent.maxTcpSockets;
+}
+
 describe('ClientManager', () => {
   it('should construct with no tunnels', () => {
     const manager = new ClientManager();
@@ -77,6 +83,21 @@ describe('ClientManager', () => {
     manager.removeClient('foo');
     socket.end();
   }, 5000);
+
+  it('should pass maxTcpSockets to the tunnel agent', async () => {
+    const manager = new ClientManager({ maxTcpSockets: 3 });
+    const info = await manager.newClient('foo', 'http://foo.example.com', 'example.com');
+    expect(info.maxConnCount).toBe(3);
+    expect(agentMaxTcpSockets(manager, 'foo')).toBe(3);
+    manager.removeClient('foo');
+  });
+
+  it('should keep the default of 10 tunnel sockets when maxTcpSockets is not set', async () => {
+    const manager = new ClientManager();
+    await manager.newClient('foo', 'http://foo.example.com', 'example.com');
+    expect(agentMaxTcpSockets(manager, 'foo')).toBe(10);
+    manager.removeClient('foo');
+  });
 
   it('should remove clients if they do not connect within 5 seconds', async () => {
     const manager = new ClientManager();
